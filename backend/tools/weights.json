@@ -1,0 +1,105 @@
+{
+  "sha": "8f8857563c040d542de108a2c18b0425abd6c9c5",
+  "siblings": [
+    {
+      "rfilename": "chinese-hubert-base/config.json",
+      "blobId": "0bb839d4b0cd2ad41cb13c6500fd660800aaefdf",
+      "size": 1449
+    },
+    {
+      "rfilename": "chinese-hubert-base/preprocessor_config.json",
+      "blobId": "409547bbb99588f69a603019a707505610fa38d3",
+      "size": 212
+    },
+    {
+      "rfilename": "chinese-hubert-base/pytorch_model.bin",
+      "blobId": "a73dedefbc10383bc70e289fe0897d2157c6f66b",
+      "size": 188811417,
+      "lfs": {
+        "sha256": "24164f129c66499d1346e2aa55f183250c223161ec2770c0da3d3b08cf432d3c",
+        "size": 188811417,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "chinese-roberta-wwm-ext-large/config.json",
+      "blobId": "3ae58d7f0734373bb28d3b6b9d6858b34f600b4a",
+      "size": 963
+    },
+    {
+      "rfilename": "chinese-roberta-wwm-ext-large/pytorch_model.bin",
+      "blobId": "9d67762821a81a27af2c60d8094ad86cad6510c3",
+      "size": 651225145,
+      "lfs": {
+        "sha256": "e53a693acc59ace251d143d068096ae0d7b79e4b1b503fa84c9dcf576448c1d8",
+        "size": 651225145,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "chinese-roberta-wwm-ext-large/tokenizer.json",
+      "blobId": "9e77beb20869ea3b7850166fbc8cc7734662a017",
+      "size": 268962
+    },
+    {
+      "rfilename": "gsv-v2final-pretrained/s1bert25hz-5kh-longer-epoch=12-step=369668.ckpt",
+      "blobId": "3b8a968297b05d69f441e5981111d48426fdcb9b",
+      "size": 155315150,
+      "lfs": {
+        "sha256": "732f94e63b148066e24c7f9d2637f3374083e637635f07fbdb695dee20ddbe1f",
+        "size": 155315150,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "gsv-v2final-pretrained/s2D2333k.pth",
+      "blobId": "5eecfd7267624bfb64cd8e3be88f1e1d2d99e19b",
+      "size": 93534164,
+      "lfs": {
+        "sha256": "8ae7fe8dd8c8f2e718de359e00edac88b0c71ab2fd10b07ad4cc45070eb8a836",
+        "size": 93534164,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "gsv-v2final-pretrained/s2G2333k.pth",
+      "blobId": "51d3419ff8403b6d73334b4dba7aabdd79ed38fe",
+      "size": 106035259,
+      "lfs": {
+        "sha256": "924fdccaa3c574bf139c25c9759aa1ed3b3f99e19a7c529ee996c2bc17663695",
+        "size": 106035259,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "sv/pretrained_eres2netv2w24s4ep4.ckpt",
+      "blobId": "2b38a731b9e0930251f659a98d72805d5e8dc359",
+      "size": 107528697,
+      "lfs": {
+        "sha256": "4f5a0bf73c61eb41b174e1bb54e7ee3c83233892be8e0af1f187024e8e581a35",
+        "size": 107528697,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "v2Pro/s2Dv2Pro.pth",
+      "blobId": "70f992b16bf3ac94f9d9972249363d6447bf9394",
+      "size": 126431971,
+      "lfs": {
+        "sha256": "257a7f36ae49e9ff08790d2cd3d398592530852caba810197f8606e884a52c54",
+        "size": 126431971,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "v2Pro/s2Gv2Pro.pth",
+      "blobId": "ddcac624fc8b65d172487282548c6cad69fd7cbd",
+      "size": 162303657,
+      "lfs": {
+        "sha256": "0f8ead815234365edf045c6d86370ed6e4f440e8195be77ff0ea72684ad406a5",
+        "size": 162303657,
+        "pointerSize": 134
+      }
+    }
+  ]
+}

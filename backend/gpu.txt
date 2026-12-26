@@ -1,0 +1,7 @@
+torchaudio @ https://download.pytorch.org/whl/cu124/torchaudio-2.5.1%2Bcu124-cp311-cp311-win_amd64.whl#sha256=b3d75f4e6efc5412fe78c7f2787ee4f39cea1317652e1a47785879cde109f5c4
+pytorch-lightning==2.5.1
+torchmetrics==1.5.0
+peft==0.15.2
+x-transformers==1.42.11
+rotary-embedding-torch==0.8.6
+matplotlib

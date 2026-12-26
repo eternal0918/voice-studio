@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+while read -r local_ref tip remote_ref base; do
+    case "$tip" in *[!0]*) ;; *) continue ;; esac
+    if git cat-file -e "$base" 2>/dev/null; then
+        git rev-list --objects "$tip" "^$base" | sh .githooks/check-size
+    else
+        git rev-list --objects "$tip" | sh .githooks/check-size
+    fi
+done

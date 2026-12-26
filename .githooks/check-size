@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' |
+    awk '$1 == "blob" && $2 > 5242880 {
+        print "VoiceStudio: file exceeds 5 MiB:", $0 > "/dev/stderr"
+        failed=1
+    }
+    $NF == "missing" && $1 != "blob" { failed=1 }
+    END {exit failed}'

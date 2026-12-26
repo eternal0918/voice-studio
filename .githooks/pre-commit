@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+tree=$(git write-tree)
+git ls-tree -r "$tree" | awk -F '\t' '{split($1,a," "); if(a[2]=="blob") print a[3],$2}' | sh .githooks/check-size
