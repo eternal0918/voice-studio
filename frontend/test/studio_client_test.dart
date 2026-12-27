@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voice_studio/studio_client.dart';
+import 'package:voice_studio/data/studio_client.dart';
 
 void main() {
   test('loopback client sends authenticated status and action requests',

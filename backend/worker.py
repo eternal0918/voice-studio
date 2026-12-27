@@ -1,4 +1,4 @@
-"""One offline job per process. No network, no cross-profile model cache."""
+"""每个进程执行一个离线任务，不联网，不跨音色缓存模型。"""
 
 import json
 import os
@@ -33,8 +33,64 @@ def cuda(cap):
     return torch
 
 
+def tts_inputs(line, chunk, document_lang=None, prompt_lang=None):
+    """将文稿和参考音频文本分别转换为本地 v2 语言模式。"""
+    from longform import language_for
+
+    return dict(
+        text=chunk,
+        text_lang=language_for(
+            chunk, fallback=document_lang or language_for(line["text"])
+        ),
+        ref_audio_path=line["path"],
+        prompt_text=line["prompt"],
+        prompt_lang=prompt_lang or language_for(line["prompt"]),
+        text_split_method="cut5",
+        batch_size=1,
+        split_bucket=False,
+        parallel_infer=False,
+        speed_factor=line["speed"],
+        # 逻辑停顿和自然片段间呼吸只由 render_lines 写入一次；
+        # 上游片段间隔还会在末尾添加填充。
+        fragment_interval=0.0,
+        seed=42,
+        use_cuda_graph=False,
+        use_flash_attention=False,
+    )
+
+
+def _prepare_english():
+    """安装脚本只安装一次资源；合成始终离线。"""
+    path = str(ROOT / "runtimes/nltk_data")
+    os.environ["NLTK_DATA"] = path
+    try:
+        import nltk
+    except ImportError as exc:
+        raise RuntimeError("英文离线依赖未安装，请先执行本机依赖准备；推理不会联网下载") from exc
+
+    # 始终使用已安装的私有目录，即使其他库在设置
+    # 环境变量之前已导入 NLTK。
+    if path not in nltk.data.path:
+        nltk.data.path.insert(0, path)
+    required = (
+        "taggers/averaged_perceptron_tagger.zip",
+        "taggers/averaged_perceptron_tagger_eng",
+        "corpora/cmudict.zip",
+    )
+    missing = []
+    for resource in required:
+        try:
+            nltk.data.find(resource, paths=[path])
+        except LookupError:
+            missing.append(resource)
+    if missing:
+        raise RuntimeError(
+            "英文离线语言资源缺失：" + "、".join(missing)
+            + "。请先执行本机依赖准备，推理不会联网下载。"
+        )
+
+
 def run(job):
-    import numpy as np
     import soundfile as sf
 
     if job["type"] == "asr":
@@ -53,7 +109,20 @@ def run(job):
             asr.decode_stream(stream)
             result[item["id"]] = stream.result.text.strip()
         return result
+    routing = {}
+    if job["type"] == "tts":
+        from longform import language_for
+
+        # 只计算一次段落语言，避免每个片段重复扫描长文本。
+        routing = {
+            id(line): (language_for(line["text"]), language_for(line["prompt"]))
+            for line in job["lines"]
+        }
+        if any(lang in ("en", "zh") for pair in routing.values() for lang in pair):
+            _prepare_english()
     engine = job.get("engine", "v2Pro")
+    if job["type"] in ("tts", "train") and engine not in ("v2Pro", "v2"):
+        raise ValueError("此工作进程仅支持 GPT-SoVITS v2Pro / v2")
     os.chdir(G)
     sys.path[:0] = [str(G / "GPT_SoVITS"), str(G)]
     os.environ.update(
@@ -81,19 +150,25 @@ def run(job):
     step("载入 " + engine + " 模型")
     from TTS_infer_pack.TTS import TTS, TTS_Config
 
-    weights = job.get("weights") or [
-        str(S1),
-        str(
-            M
-            / (
-                "v2Pro/s2Gv2Pro.pth"
-                if engine == "v2Pro"
-                else "gsv-v2final-pretrained/s2G2333k.pth"
-            )
-        ),
-    ]
-    if not all(Path(w).is_file() for w in weights):
-        raise ValueError("音色权重不完整")
+    weights = job.get("weights")
+    if weights is None:
+        weights = [
+            str(S1),
+            str(
+                M
+                / (
+                    "v2Pro/s2Gv2Pro.pth"
+                    if engine == "v2Pro"
+                    else "gsv-v2final-pretrained/s2G2333k.pth"
+                )
+            ),
+        ]
+    if (
+        not isinstance(weights, (list, tuple))
+        or len(weights) != 2
+        or not all(isinstance(w, str) and Path(w).is_file() for w in weights)
+    ):
+        raise ValueError("音色权重不完整，未自动回退到基础模型")
     config = TTS_Config(
         {
             "custom": dict(
@@ -109,59 +184,15 @@ def run(job):
     )
     config.configs_path = str(Path(job["out"]).with_suffix(".yaml"))
     model = TTS(config)
-    marks = []
+    from longform import render_lines
+
+    def infer(line, chunk):
+        target, prompt = routing[id(line)]
+        return model.run(tts_inputs(line, chunk, target, prompt))
     with torch.no_grad():
-        dest = None
-        try:
-            for i, line in enumerate(job["lines"]):
-                step("合成第 %d / %d 段" % (i + 1, len(job["lines"])))
-                result = list(
-                    model.run(
-                        dict(
-                            text=line["text"],
-                            text_lang="all_zh",
-                            ref_audio_path=line["path"],
-                            prompt_text=line["prompt"],
-                            prompt_lang="all_zh",
-                            text_split_method="cut5",
-                            batch_size=1,
-                            split_bucket=False,
-                            parallel_infer=False,
-                            speed_factor=line["speed"],
-                            fragment_interval=0.12,
-                            seed=42,
-                            use_cuda_graph=False,
-                            use_flash_attention=False,
-                        )
-                    )
-                )
-                if not result:
-                    raise ValueError("合成失败，请检查文本")
-                marked = False
-                for rate, audio in result:
-                    if not np.any(audio):
-                        raise ValueError("生成了空音频，请检查参考片段")
-                    if dest is None:
-                        dest = sf.SoundFile(
-                            job["out"],
-                            mode="w",
-                            samplerate=rate,
-                            channels=1,
-                            subtype="PCM_16",
-                        )
-                    if dest.samplerate != rate:
-                        raise ValueError("采样率不一致")
-                    if not marked:
-                        marks.append(dest.tell() / rate)
-                        marked = True
-                    dest.write(audio.reshape(-1))
-                if i + 1 < len(job["lines"]):
-                    dest.write(np.zeros(int(rate * line["pause"]), dtype="int16"))
-        finally:
-            if dest:
-                dest.close()
+        result = render_lines(job["lines"], job["out"], infer, step)
     step("合成完成 · 峰值 %.2f GiB" % (torch.cuda.max_memory_allocated() / 2**30))
-    return {"marks": marks, "rate": rate}
+    return result
 
 
 if __name__ == "__main__":
@@ -182,7 +213,7 @@ if __name__ == "__main__":
         HF_HUB_DISABLE_TELEMETRY="1",
     )
 
-    # Prevent implicit remote downloads by upstream Python libraries.
+    # 禁止上游 Python 库隐式远程下载。
     def offline(event, args):
         if (
             event == "socket.connect"

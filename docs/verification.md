@@ -33,12 +33,12 @@ Windows 10 Pro、RTX 4060 Laptop 8 GiB、Python 3.11.6、PyTorch 2.5.1+cu124、F
 
 启动时先将 Flutter 视图挂到主窗口，再立即按客户区大小定位。主窗口在创建视图前已确定尺寸，首次打开可能没有后续的 Resize 事件。应用内截图只验证 Flutter 的绘制结果，窗口位置由单独的原生测试检查。设置不同的 `VS_HOME` 目录可隔离测试库和默认库，同一路径仍限制为一个实例。
 
-标题栏由 [Flutter 布局](../frontend/lib/window.dart) 提供物理像素边界，鼠标捕获和窗口移动由 Windows 宿主线程处理。弹出菜单和对话框时暂停标题栏拖动。应用内文字及波形刻度默认使用本机打包的 HarmonyOS Sans SC。宿主只枚举字体名称，[字体选择器](../frontend/lib/typography.dart) 在滚动时按需绘制可见的字体样例。选择其他字体后，缺字时优先用 HarmonyOS Sans SC 补齐。原生文件选择器和系统消息框沿用 Windows 字体。对外分发前需另行核对字体许可。
+标题栏由 [Flutter 布局](../frontend/lib/platform/window.dart) 提供物理像素边界，鼠标捕获和窗口移动由 Windows 宿主线程处理。弹出菜单和对话框时暂停标题栏拖动。应用内文字及波形刻度默认使用本机打包的 HarmonyOS Sans SC。宿主只枚举字体名称，[字体选择器](../frontend/lib/ui/typography.dart) 在滚动时按需绘制可见的字体样例。选择其他字体后，缺字时优先用 HarmonyOS Sans SC 补齐。原生文件选择器和系统消息框沿用 Windows 字体。对外分发前需另行核对字体许可。
 
-界面使用内置图像生成工具制作的 [25 个透明图标](../frontend/assets/icons/studio.png)，保留了[生成提示词](icon-prompt.txt)。[图标绘制](../frontend/lib/glyphs.dart) 在启动时将整张图集解码一次并缩至 627 × 627，按源矩形取图、按主题着色。播放暂停的矢量动画和窗口控制按钮保留内置图标。运行时不需要联网生成图标。主题和外观控件见 [appearance.dart](../frontend/lib/appearance.dart)。
+界面使用内置图像生成工具制作的 [25 个透明图标](../frontend/assets/icons/studio.png)，保留了[生成提示词](icon-prompt.txt)。[图标绘制](../frontend/lib/ui/glyphs.dart) 在启动时将整张图集解码一次并缩至 627 × 627，按源矩形取图、按主题着色。播放暂停的矢量动画和窗口控制按钮保留内置图标。运行时不需要联网生成图标。主题和外观控件见 [appearance.dart](../frontend/lib/ui/appearance.dart)。
 
 - [客户端](../frontend/lib/main.dart) 使用 Flutter 与原生 [Windows 窗口](../frontend/host.cs)。[本地服务](../backend/server.py) 只绑定 127.0.0.1 随机端口，启动凭证通过进程管道传递。前端轮询轻量状态。数据索引和草稿使用 SQLite，音频另存为文件。
-- [音频处理](../backend/audio.py)、[业务逻辑](../backend/studio.py)、[资源限制和训练适配](../backend/jobs.py)、[推理及离线转写](../backend/worker.py)。
+- [音频处理](../backend/media/audio.py)、[业务逻辑](../backend/services/studio.py)、[资源限制和训练适配](../backend/tasks/jobs.py)、[推理及离线转写](../backend/worker.py)。
 - [GPT-SoVITS 上游源码](https://github.com/RVC-Boss/GPT-SoVITS/tree/6d51ffceafbf240145619af4c92408a6e54b7924) 固定修订版。原许可见 [LICENSE](../runtimes/GPT-SoVITS-main/LICENSE)。[准备脚本](../backend/tools/prepare.py) 对项目内副本处理单卡采样、低并发数据加载、批次间隔、jieba 兼容及去除 Gradio 界面依赖。
 - [语音权重](https://huggingface.co/lj1995/GPT-SoVITS) 和 [中文转写](https://huggingface.co/csukuangfj/sherpa-onnx-paraformer-zh-2023-09-14) 的文件版本与摘要在 [weights.json](../backend/tools/weights.json) 和 [asr.json](../backend/tools/asr.json)。G2PW 的 SHA-256 固定在准备脚本。FFmpeg 来自项目虚拟环境的 imageio-ffmpeg。外部分发前应分别核对第三方依赖与模型的许可。
 - 正常启动无需以下命令。仅在重建或修复时，从当前项目根目录使用 PowerShell 7。准备独立环境需要 Python 3.11 x64 与已缓存 Windows 引擎的 Flutter 3.10.6。脚本在当前进程中使用可选代理，关闭终端后失效。
@@ -69,3 +69,14 @@ try { & $py tests\window.py } finally { Remove-Item Env:VS_COMPACT_TEST }
 & $py tests\flow.py
 & $py tests\training.py
 ```
+
+
+> 2026-12-27 结构化校准与工程目录分组验收：[VoiceStudio-V2.4-结构化校准与工程分组验收](VoiceStudio-V2.4-结构化校准与工程分组验收.md)。
+
+### V2.5 原生设计落地
+
+已完成六业务模块 Flutter 落地，共用按钮、状态、面板、响应式令牌及原资源统一管理，代码注释采用中文。详情见 [V2.5 原生设计落地与验收](./VoiceStudio-V2.5-原生设计落地与验收.md)，与唯一最新 Figma 稿对应；真实业务数据和模型训练不模拟。
+
+### 公共组件与全自研源码中文注释（V2.5）
+
+公共组件目录 `frontend/lib/ui/components/` 作为独立 Dart library，不依赖应用 `part`，公开通用按钮、面板、状态徽标、文字、图标及交互动效；业务专属功能仍按模块组织。新增/修改代码中的自然语言说明统一中文，保留技术指令和业务值。详见 [公共组件与中文注释重构验收](./VoiceStudio-V2.5-公共组件与中文注释重构验收.md)。

@@ -1,4 +1,4 @@
-"""Offline regression checks, no GPU jobs and no microphone needed."""
+"""离线回归检查，不需要 GPU 任务或麦克风。"""
 
 import json
 import os
@@ -13,10 +13,10 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import audio
+from media import audio
 import numpy as np
-from jobs import GB, ROOT, budget
-from studio import Studio
+from tasks.jobs import GB, ROOT, budget
+from services.studio import Studio
 
 
 class StudioTests(unittest.TestCase):
@@ -57,14 +57,18 @@ class StudioTests(unittest.TestCase):
                 lines=[dict(text="你好。", tone="温柔", speed=1, pause=0)],
             )
         a = np.random.default_rng(1).normal(0, 0.02, audio.SR * 8).astype("float32")
-        x = audio.piece(Path(v["folder"]), k, a, "original.wav")
+        x = audio.piece(Path(v["folder"]), k, a, "original.wav", source_name="原始录音.wav")
         self.s.d["clips"].append(x)
         self.do("split", id=x["id"], voice=k, at=4)
         rows = self.do("state")["clips"]
         self.assertEqual([r["duration"] for r in rows], [4, 4])
+        self.assertEqual([r["sourceName"] for r in rows], ["原始录音.wav"] * 2)
+        self.assertEqual(len({r["id"] for r in rows}), 2)
         self.do("merge", id=rows[0]["id"], voice=k)
         self.assertEqual(len(self.s.d["clips"]), 1)
         self.assertFalse(self.s.d["clips"][0]["checked"])
+        self.assertEqual(self.s.d["clips"][0]["sourceName"], "原始录音.wav")
+        self.assertEqual(self.s.d["clips"][0]["source"], "original.wav")
         self.do("revoke", voice=k)
         with self.assertRaises(ValueError):
             self.do("train", voice=k, epochs=1)

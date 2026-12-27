@@ -1,9 +1,9 @@
-// Exercise the production client against a temporary library without GPU jobs.
+// 使用临时音色库验证生产客户端，不启动 GPU 任务。
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import '../frontend/lib/studio_client.dart';
+import '../frontend/lib/data/studio_client.dart';
 
 Future<void> main() async {
   final root = File.fromUri(Platform.script).parent.parent;

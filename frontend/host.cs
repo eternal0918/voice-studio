@@ -1,5 +1,5 @@
-// WinForms only provides the HWND, Win32 chrome and native file pickers.
-// Flutter paints the entire client area via the bundled Windows embedding ABI.
+// WinForms 仅提供 HWND 窗口句柄、Win32 窗口边框及原生文件选择器。
+// Flutter 通过随应用附带的 Windows 嵌入层 ABI 绘制整个客户区。
 using System;
 using System.IO;
 using System.Text;
@@ -39,7 +39,7 @@ sealed class VoiceStudio : Form {
     static string root=Path.GetFullPath(Path.Combine(dir,".."));
     static readonly string defaultHome=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"VoiceStudio");
     static readonly string home=Environment.GetEnvironmentVariable("VS_HOME")??defaultHome;
-    // Isolated test libraries must not contend with the open desktop library.
+    // 隔离的测试库不得与当前打开的桌面应用库发生资源争用。
     static string GateName(){
         const string gate="Local\\VoiceStudio_Desktop_01";
         string path=Path.GetFullPath(home).TrimEnd('\\');
@@ -107,13 +107,13 @@ sealed class VoiceStudio : Form {
         VoiceStudio form;
         public Frame(VoiceStudio f){form=f;AssignHandle(f.child);}
         protected override void WndProc(ref Message m) {
-            // Let Windows send non-client mouse events to the owning form.
+            // 让 Windows 向所属窗体发送非客户区鼠标事件。
             if(m.Msg==WM_NCHITTEST && form.Hit(m.LParam)!=0){m.Result=new IntPtr(HTTRANSPARENT);return;}
             base.WndProc(ref m);
         }
     }
     static void PublishFonts(){
-        // Publish names only. Flutter loads outlines from Windows as needed.
+        // 仅提供名称；Flutter 按需从 Windows 加载字体轮廓。
         try{
             using(var fonts=new System.Drawing.Text.InstalledFontCollection()){
                 var names=new StringBuilder();
@@ -132,7 +132,7 @@ sealed class VoiceStudio : Form {
     }
     protected override void WndProc(ref Message m) {
         if(m.Msg==0x8002){
-            // Physical pixel bounds measured by Flutter after layout.
+            // Flutter 在布局完成后测得的物理像素边界。
             menuLeft=(int)(m.WParam.ToInt64()&0xffff);
             menuRight=(int)((m.WParam.ToInt64()>>16)&0xffff);
             dragRight=(int)(m.LParam.ToInt64()&0xffff);
@@ -149,8 +149,8 @@ sealed class VoiceStudio : Form {
             return;
         }
         if(m.Msg==WM_NCLBUTTONDOWN && m.WParam.ToInt32()==HTCAPTION){
-            // Capture on the HWND's own thread. WM_MOUSEMOVE coordinates
-            // stay relative to this form even when the mouse leaves it.
+            // 在 HWND 所属线程上捕获鼠标。WM_MOUSEMOVE 坐标
+            // 即使鼠标离开窗体，仍以此窗体为参照。
             dragAnchor=PointToClient(ScreenPoint(m.LParam));
             Capture=true;
             captionDown=Capture;
@@ -182,7 +182,7 @@ sealed class VoiceStudio : Form {
         var appearancePath=Path.Combine(home,"appearance.txt");
         Environment.SetEnvironmentVariable("VS_APPEARANCE_FILE",appearancePath);
         PublishFonts();
-        // Match the host to the first frame while Flutter decodes the icon sheet.
+        // 在 Flutter 解码图标资源表时，使宿主窗口与第一帧匹配。
         BackColor=Color.White;
         try{
             string mode="system";
@@ -204,7 +204,8 @@ sealed class VoiceStudio : Form {
         float scale=GetDpiForWindow(Handle)/96f;
         MinimumSize=new Size(Math.Min(bounds.Width,(int)(960*scale)),Math.Min(bounds.Height,(int)(600*scale)));
         bool compact=Environment.GetEnvironmentVariable("VS_COMPACT_TEST")=="1";
-        Size=new Size(Math.Min(bounds.Width,(int)((compact?960:1280)*scale)),Math.Min(bounds.Height,(int)((compact?600:800)*scale)));
+        bool medium=Environment.GetEnvironmentVariable("VS_MEDIUM_TEST")=="1";
+        Size=new Size(Math.Min(bounds.Width,(int)((compact?960:medium?1280:1440)*scale)),Math.Min(bounds.Height,(int)((compact?600:medium?800:960)*scale)));
         Location=new Point(bounds.Left+(bounds.Width-Width)/2,bounds.Top+(bounds.Height-Height)/2);
         var m=new Margins{left=1,right=1,top=1,bottom=1};DwmExtendFrameIntoClientArea(Handle,ref m);
         Environment.SetEnvironmentVariable("VS_HANDLE",Handle.ToInt64().ToString());
@@ -218,8 +219,8 @@ sealed class VoiceStudio : Form {
         SetParent(child,Handle);
         int error=Marshal.GetLastWin32Error();
         if(GetParent(child)!=Handle)throw new System.ComponentModel.Win32Exception(error,"无法将 Flutter 视图附加到主窗口");
-        // Reparenting preserves the engine's off-screen position. The form
-        // already has its final size, so a Resize event may never arrive.
+        // 重新设置父窗口会保留引擎原有的屏幕外位置。窗体
+        // 已经具有最终尺寸，因此 Resize 事件可能不会触发。
         LayoutFlutterView();
         edge=new Frame(this);
         Resize+=delegate{LayoutFlutterView();};

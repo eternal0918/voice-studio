@@ -1,4 +1,4 @@
-"""Prepare the pinned upstream tree without changing global SDKs or user's models."""
+"""准备固定版本的上游源码目录，不更改全局 SDK 或用户的模型。"""
 
 import shutil
 import zipfile
@@ -50,12 +50,12 @@ def prepare():
             archive.extractall(s / "text")
         (s / "text/G2PWModel_1.1").rename(s / "text/G2PWModel")
     shutil.copyfile(imageio_ffmpeg.get_ffmpeg_exe(), G / "ffmpeg.exe")
-    # Windows wheels for jieba_fast are unavailable. Use the API-compatible Python package.
+    # Windows 没有 jieba_fast wheel，改用 API 兼容的 Python 包。
     for f in (s / "text").rglob("*.py"):
         src = f.read_text("utf8")
         if "jieba_fast" in src:
             f.write_text(src.replace("jieba_fast", "jieba"), "utf8")
-    # Single GPU and zero subprocess loaders on this host; no distributed rendezvous.
+    # 本机使用单 GPU 且加载器不启子进程，无需分布式会合。
     for f in [s / "s2_train.py", s / "AR/data/data_module.py", s / "s1_train.py"]:
         src = f.read_text("utf8")
         for a, b in [
@@ -71,7 +71,7 @@ def prepare():
         ]:
             src = src.replace(a, b)
         f.write_text(src, "utf8")
-    # CLI mode uses warnings instead of the web UI. Single-GPU sampler has no process group.
+    # CLI 模式以警告代替网页 UI，单 GPU 采样器没有进程组。
     for f, a, b in [
         (G / "tools/my_utils.py", "import gradio as gr", "import warnings as gr"),
         (G / "tools/my_utils.py", "gr.Warning(", "gr.warn("),
@@ -82,7 +82,7 @@ def prepare():
         ),
     ]:
         f.write_text(f.read_text("utf8").replace(a, b), "utf8")
-    # Yield regularly during full GPU training batches to keep the desktop responsive.
+    # 完整 GPU 训练批次中定期让出执行机会，保持桌面响应。
     for f, a, b in [
         (
             s / "s2_train.py",
@@ -98,7 +98,7 @@ def prepare():
         text = f.read_text("utf8")
         if "VoiceStudio pacing" not in text:
             f.write_text(text.replace(a, b), "utf8")
-    # Upstream uses this one relative path internally.
+    # 上游内部使用此相对路径。
     dest = s / "pretrained_models/sv"
     dest.mkdir(exist_ok=True)
     for p in (M / "sv").glob("*.ckpt"):

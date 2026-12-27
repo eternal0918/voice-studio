@@ -1,4 +1,4 @@
-"""Check the real Flutter HWND before a resize can hide a startup layout bug."""
+"""在调整窗口尺寸掩盖启动布局问题前，检查实际 Flutter HWND。"""
 
 import ctypes as ct
 import os
@@ -42,12 +42,31 @@ def check_layout(parent, view):
     assert client.right > 0 and client.bottom > 0 and actual == expected
 
 
-def check_caption(parent, view):
-    # Test actual WM_NCHITTEST results without moving the user's mouse.
+def caption_drag_x(parent, view):
+    # 新版顶栏采用测得的空白拖拽区域，不使用旧版固定菜单位置。
+    # 扫描测试窗口的非客户区。
     bounds = win.RECT()
     assert user.GetWindowRect(view, ct.byref(bounds))
     scale = user.GetDpiForWindow(parent) / 96
     width = (bounds.right - bounds.left) / scale
+    y = 23
+    def point(x):
+        return ((bounds.top + round(y * scale)) << 16) | ((bounds.left + round(x * scale)) & 0xFFFF)
+    candidates = [x for x in range(20, int(width)-20, 8)
+                  if user.SendMessageW(parent, 0x84, 0, point(x)) == 2 and
+                  user.SendMessageW(view, 0x84, 0, point(x)) == -1]
+    assert len(candidates) >= 3, "Missing usable native drag strip"
+    return round(candidates[len(candidates)//2] * scale)
+
+
+def check_caption(parent, view):
+    # 在实际标题栏空白区域验证原生拖拽；
+    # 搜索、侧栏及窗口控件必须接收输入，而非触发拖拽。
+    bounds = win.RECT()
+    assert user.GetWindowRect(view, ct.byref(bounds))
+    scale = user.GetDpiForWindow(parent) / 96
+    width = (bounds.right - bounds.left) / scale
+    caption_drag_x(parent, view)
 
     def point(x, y):
         sx, sy = bounds.left + round(x * scale), bounds.top + round(y * scale)
@@ -56,24 +75,16 @@ def check_caption(parent, view):
     def hit(handle, x, y):
         return user.SendMessageW(handle, 0x84, 0, point(x, y))
 
-    for x in (75, width - 220):
-        assert hit(view, x, 23) == -1, "Flutter must pass drag points to the host"
-        assert hit(parent, x, 23) == 2, "Missing native caption"
-    for x, y in (
-        (230, 23),
-        (width - 25, 23),
-        (width - 125, 23),
-        (width - 178, 23),
-        (85, 80),
-    ):
-        assert hit(view, x, y) == 1, "Menu, caption buttons and editor need clicks"
+    search_x = (72 + 16 + 70) if width < 1050 else (248 + 24 + 80)
+    for x, y in ((search_x, 23), (width - 25, 23), (width - 125, 23), (30, 110)):
+        assert hit(view, x, y) == 1, "Search, sidebar and caption controls need clicks"
     if not user.IsZoomed(parent):
         assert hit(view, 2, 180) == -1 and hit(parent, 2, 180) == 10
-    print("native drag zones, controls and resize hit tests passed")
+    print("native drag strip, interactive controls and resize hit tests passed")
 
 
 def check_move(parent, view):
-    # Only this test process receives the messages. There is no global input.
+    # 消息仅发送给测试进程，不进行全局输入。
     assert user.GetWindowThreadProcessId(parent, None) == user.GetWindowThreadProcessId(
         view, None
     )
@@ -99,20 +110,20 @@ def check_move(parent, view):
     before = rect()
     scale = user.GetDpiForWindow(parent) / 96
     y = round(22 * scale)
-    drag(round(80 * scale), y, 32, 14)
+    drag(caption_drag_x(parent, view), y, 32, 14)
     after = rect()
     assert after == tuple(v + d for v, d in zip(before, (32, 14, 32, 14))), (
         before,
         after,
     )
-    drag(after[2] - after[0] - round(220 * scale), y, -32, -14)
+    drag(caption_drag_x(parent, view), y, -32, -14)
     assert rect() == before
     print("native title drag", before, "->", after, "->", rect())
     check_layout(parent, view)
     user.SendMessageW(parent, 0xA3, 2, 0)
     time.sleep(0.3)
     assert user.IsZoomed(parent)
-    drag(round(80 * scale), y, 45, 38)
+    drag(caption_drag_x(parent, view), y, 45, 38)
     time.sleep(0.3)
     restored = rect()
     assert (

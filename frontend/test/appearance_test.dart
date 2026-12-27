@@ -50,24 +50,28 @@ void main() {
         Theme.of(tester.element(find.byType(Studio))).brightness;
     await open();
     expect(active(), Brightness.light);
-    await tester.enterText(find.byType(TextField).first, '保持文稿内容');
+    await tester.enterText(find.byType(TextFormField).first, '保持文稿内容');
     await tester.pumpAndSettle();
-    final editor = tester.state(find.byType(EditableText).first);
-    await tap(find.byTooltip('切换外观'));
-    await tap(find.text('暗色'));
+    final editor = tester.state(find.descendant(
+        of: find.byType(TextFormField).first,
+        matching: find.byType(EditableText)));
+    await tap(find.text('深色'));
     expect(active(), Brightness.dark);
     expect(file.readAsLinesSync().first, 'dark');
-    expect(tester.state(find.byType(EditableText).first), same(editor));
+    expect(
+        tester.state(find.descendant(
+            of: find.byType(TextFormField).first,
+            matching: find.byType(EditableText))),
+        same(editor));
     expect(find.text('保持文稿内容'), findsOneWidget);
-    await tap(find.text('文稿名称'));
+    await tap(find.byTooltip('文稿名称'));
     expect(Theme.of(tester.element(find.byType(AlertDialog))).brightness,
         Brightness.dark);
     await tap(find.text('取消'));
     await tester.pumpWidget(const SizedBox.shrink());
     await open();
     expect(active(), Brightness.dark);
-    await tap(find.text('视图'));
-    await tap(find.text('设置'));
+    await tap(find.byTooltip('设置').first);
     await tap(find.text('亮色'));
     expect(active(), Brightness.light);
     platform.platformBrightnessTestValue = Brightness.dark;
@@ -80,7 +84,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(active(), Brightness.light);
     await tap(find.text('暗色'));
-    await tap(find.text('恢复默认设置'));
+    await tap(find.byTooltip('恢复默认设置'));
     await tap(find.text('确定'));
     expect(active(), Brightness.light);
     expect(file.readAsLinesSync().first, 'system');
@@ -134,28 +138,26 @@ void main() {
 
     BuildContext context() => tester.element(find.byType(Studio));
     await open();
-    expect(MediaQuery.of(context()).textScaleFactor, 14 / 16);
+    expect(MediaQuery.of(context()).textScaleFactor, 1.0);
     expect(Theme.of(context()).textTheme.bodyMedium!.fontFamily, studioFont);
-    await tap(find.text('视图'));
-    await tap(find.text('设置'));
+    await tap(find.byTooltip('设置').first);
     await tap(find.text(studioFont));
     await tester.enterText(find.byType(TextField).last, 'yahei');
     await tester.pumpAndSettle();
     await tap(find.text('微软雅黑 UI'));
-    await tap(find.byTooltip('增大字号'));
-    expect(preference.readAsLinesSync(), ['dark', 'Microsoft YaHei UI', '15']);
-    await tap(find.byTooltip('选择字号'));
-    await tap(find.text('18 px'));
-    expect(MediaQuery.of(context()).textScaleFactor, 18 / 16);
+    await tap(find.byTooltip('15 px'));
+    expect(preference.readAsLinesSync(),
+        ['dark', 'Microsoft YaHei UI', '15', 'false']);
+    await tap(find.byTooltip('18 px'));
+    expect(MediaQuery.of(context()).textScaleFactor, 18 / 14);
     await tester.pumpWidget(const SizedBox.shrink());
     await open();
     expect(Theme.of(context()).textTheme.bodyMedium!.fontFamily,
         'Microsoft YaHei UI');
-    expect(MediaQuery.of(context()).textScaleFactor, 18 / 16);
-    await tap(find.text('视图'));
-    await tap(find.text('设置'));
+    expect(MediaQuery.of(context()).textScaleFactor, 18 / 14);
+    await tap(find.byTooltip('设置').first);
     await tap(find.text('重置字体'));
-    expect(preference.readAsLinesSync(), ['dark', studioFont, '14']);
+    expect(preference.readAsLinesSync(), ['dark', studioFont, '14', 'false']);
     expect(Theme.of(context()).brightness, Brightness.dark);
     await tester.pumpWidget(const SizedBox.shrink());
   });

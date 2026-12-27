@@ -14,6 +14,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icons/studio.png
+    - assets/covers/
+    - assets/icons/figma/
+    - assets/Inter-OFL.txt
   fonts:
     - family: HarmonyOS Sans SC
       fonts:
@@ -23,3 +26,7 @@ flutter:
           weight: 500
         - asset: assets/fonts/HarmonyOS_Sans_SC_Bold.ttf
           weight: 700
+
+    - family: Inter Design
+      fonts:
+        - asset: assets/fonts/Inter_Design.ttf

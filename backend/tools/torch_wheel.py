@@ -1,4 +1,4 @@
-"""Resume the verified Windows CUDA wheel without re-downloading successful chunks."""
+"""续传已验证的 Windows CUDA wheel，不重复下载已成功的分块。"""
 from download import fetch
 
 if __name__ == "__main__":

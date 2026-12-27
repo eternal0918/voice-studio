@@ -1,4 +1,4 @@
-"""Fetch pinned upstream assets and verify before activating."""
+"""下载固定版本的上游资源并在启用前完成校验。"""
 
 import hashlib
 import json

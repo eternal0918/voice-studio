@@ -44,40 +44,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(
         tester
-            .widget<EditableText>(find.byType(EditableText).first)
+            .widget<EditableText>(find.descendant(
+                of: find.byType(TextFormField).first,
+                matching: find.byType(EditableText)))
             .style
             .fontFamily,
         'HarmonyOS Sans SC');
-    expect(find.text('生成语音'), findsOneWidget);
-    await tester.enterText(find.byType(TextField).first, '清晨的海边。\n太阳出来了！');
+    expect(find.text('生成全文'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, '清晨的海边。\n太阳出来了！');
     await tester.pumpAndSettle();
-    expect(find.byType(TextField), findsNWidgets(2));
-    await tester.tap(find.byType(TextField).last);
+    expect(find.byType(TextFormField), findsNWidgets(2));
+    await tester.tap(find.byType(TextFormField).last);
     await tester.pumpAndSettle();
-    expect(tester.getCenter(find.text('试听参考')).dy,
-        greaterThan(tester.getCenter(find.byType(TextField).last).dy));
+    expect(find.byTooltip('试听参考'), findsOneWidget);
     await tester.tap(find.byTooltip('静音'));
     await tester.pumpAndSettle();
     expect(find.byTooltip('取消静音'), findsOneWidget);
     await tester.tap(find.byTooltip('取消静音'));
     await tester.pumpAndSettle();
-    expect(tester.widget<Slider>(find.byType(Slider)).value, .75);
+    expect(tester.widget<Slider>(find.byType(Slider).last).value, .75);
     for (final page in pages.skip(1)) {
-      await tester.tap(find.text('视图'));
+      await tester.tap(find.byTooltip(page).first);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(page).last);
-      await tester.pumpAndSettle();
-      expect(find.text(page), findsOneWidget);
-      if (page == '设置') {
-        await tester.enterText(find.byType(TextField), '离线');
-        await tester.pumpAndSettle();
-        expect(find.text('数据目录'), findsNothing);
-        await tester.tap(find.byTooltip('清空搜索'));
-        await tester.pumpAndSettle();
-        expect(find.text('数据目录'), findsOneWidget);
-      }
+      expect(find.text(page), findsWidgets);
+      expect(tester.takeException(), isNull);
     }
-    await tester.tap(find.text('音色'));
+    await tester.tap(find.byTooltip('我的音色'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('新建音色'));
     await tester.pumpAndSettle();
@@ -87,7 +79,7 @@ void main() {
     await tester.tap(find.text('创建'));
     await tester.pumpAndSettle();
     expect(voices.single['name'], '我的声音');
-    expect(find.text('数据集'), findsOneWidget);
+    expect(find.text('数据集'), findsWidgets);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -161,22 +153,44 @@ void main() {
         .pumpWidget(MaterialApp(theme: studioTheme(), home: Studio(api: api)));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
-    final editor = tester.state(find.byType(EditableText));
-    double progress() =>
-        tester.widget<AnimatedIcon>(find.byType(AnimatedIcon)).progress.value;
-    expect(progress(), 0);
+    final editor = tester.state(find.descendant(
+        of: find.byType(TextFormField).first,
+        matching: find.byType(EditableText)));
+    // 原生播放/暂停图标使用淡入淡出，验证中间帧与最终资源。
+    Finder asset(String name) => find.descendant(
+          of: find.byType(AnimatedSwitcher),
+          matching: find.byWidgetPredicate((w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName ==
+                  'assets/icons/figma/$name.png'),
+        );
+    expect(asset('play'), findsOneWidget);
+    expect(asset('pause'), findsNothing);
     await tester.tap(find.byTooltip('播放'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 80));
-    expect(progress(), inExclusiveRange(0, 1));
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(asset('play'), findsOneWidget);
+    expect(asset('pause'), findsOneWidget);
+    final fade = find
+        .ancestor(of: asset('pause'), matching: find.byType(FadeTransition))
+        .first;
+    expect(tester.widget<FadeTransition>(fade).opacity.value,
+        inExclusiveRange(0, 1));
     await tester.pump(const Duration(milliseconds: 110));
-    expect(progress(), 1);
+    expect(asset('play'), findsNothing);
+    expect(asset('pause'), findsOneWidget);
     expect(find.text('00:02  /  00:08'), findsOneWidget);
     await tester.tap(find.byTooltip('暂停'));
     await tester.pumpAndSettle();
-    expect(progress(), 0);
+    expect(asset('play'), findsOneWidget);
+    expect(asset('pause'), findsNothing);
     expect(playing, isFalse);
-    expect(tester.state(find.byType(EditableText)), same(editor));
+    expect(
+        tester.state(find.descendant(
+            of: find.byType(TextFormField).first,
+            matching: find.byType(EditableText))),
+        same(editor));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -4,8 +4,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 import soundfile as sf
-from jobs import ROOT
-from studio import Studio
+from tasks.jobs import ROOT
+from services.studio import Studio
 
 
 def run(home):

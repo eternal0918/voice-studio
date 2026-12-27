@@ -1,4 +1,4 @@
-# Synthetic Windows speech fixture only, isolated from the application library.
+# 仅使用 Windows 合成语音测试素材，与应用音色库隔离。
 $ErrorActionPreference='Stop'
 $dir=Join-Path (Split-Path $PSScriptRoot) 'runtimes\smoke'
 New-Item -Path $dir -ItemType Directory -Force | Out-Null

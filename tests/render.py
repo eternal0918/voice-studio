@@ -1,21 +1,27 @@
-"""Exercise the compiled Flutter host against a separate service and fixture database."""
+"""使用独立服务与测试数据库检验已编译的 Flutter 宿主程序。"""
 
 import os
+import re
+from datetime import datetime, timedelta
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-import audio
+from media import audio
 import numpy as np
 import psutil
 import soundfile as sf
-from jobs import ROOT
-from studio import Studio
+from tasks.jobs import ROOT
+from services.studio import Studio
 
 dark = "--dark" in sys.argv
-fixture = "empty" if "VS_EMPTY_TEST" in os.environ else "render"
+fixture = os.environ.get("VS_RENDER_FIXTURE", "empty" if "VS_EMPTY_TEST" in os.environ else "render")
+layout = os.getenv("VS_LAYOUT_TEST") == "1"
+if layout and not fixture.startswith("v22-layout-"):
+    raise ValueError("Layout runs require a dedicated test database")
+assert re.fullmatch(r"[a-zA-Z0-9_-]+", fixture), "Use a named test fixture only"
 folder = ROOT / "runtimes" / (fixture + ("-dark" if dark else ""))
 s = Studio(folder)
 mode = "dark" if dark else "light"
@@ -66,9 +72,49 @@ if not s.d["voices"] and "VS_EMPTY_TEST" not in os.environ:
             "duration": len(a) * 4 / sr,
         }
     )
+    if fixture.startswith("v22-"):
+        # 纯质量验证素材仅使用 Windows 合成参考音频，
+        # 不使用真实人声、推测的训练进度或用户音色库。
+        today = datetime.now()
+        s.d["history"][0]["created"] = today.replace(hour=14, minute=32, second=0).strftime("%Y-%m-%d %H:%M:%S")
+        for i in range(2):
+            x = audio.piece(Path(v["folder"]), vid, a, samples[0]["source"], ["严肃", "悲伤"][i], f"REC_00{i+5}.wav")
+            x.update(text=["远处传来一阵潮声。", "傍晚的海面很安静。"][i], checked=i==0)
+            s.d["clips"].append(x)
+        for i, label in enumerate(["晚间电台","山间来信","城市漫步","晨间播报","海岸随笔"], 1):
+            key = s.command({"action":"voice","name":label,"consent":"已授权"})["id"]
+            voice = s.voice(key)
+            ref = audio.ingest(Path(voice["folder"]), key, [str(raw)], print, s.cancel)[0]
+            ref.update(tone=["严肃","温柔","开心","自然","悲伤"][i-1],text="测试用合成语音参考。",checked=True,sourceName=f"REC_00{i}.wav")
+            s.d["clips"].append(ref)
+            history_path = folder / f"test-{i}.wav"
+            if i != 4:
+                sf.write(history_path, a, sr)
+            s.d["history"].append({
+                "title":["夜间节目片头","松林里的回声","周末散步指南","今日要闻简报","写给海风的信"][i-1],
+                "name":label,"id":audio.uid(),"voice":key,"version":0,"engine":"v2Pro","path":str(history_path),"rate":sr,
+                "lines":[{"tone":ref["tone"],"text":ref["text"],"speed":1.0,"pause":0.5,"ref":ref["id"]}],
+                "marks":[0.0],"duration":len(a)/sr,
+                "created":(today-timedelta(days=0 if i<=2 else 1)).replace(hour=12+i,minute=8,second=0).strftime("%Y-%m-%d %H:%M:%S")
+            })
+            if i == 5:
+                voice["consent"] = "已撤销"
+        for i, x in enumerate(s.d["clips"][:4],1):
+            x["sourceName"] = f"REC_00{i}.wav"
+    s.save()
+if layout:
+    order = ["我的声音", "晚间电台", "山间来信", "城市漫步", "晨间播报", "海岸随笔"]
+    s.d["voices"].sort(key=lambda v: order.index(v["name"]))
+    for i, voice in enumerate(s.d["voices"]):
+        voice["updated"] = f"2026-12-23 12:00:{59-i}"
     s.save()
 s.db.close()
-for file in [folder / (str(i) + ".png") for i in range(7)] + [folder / "flutter.log"]:
+count = 8 if layout else (9 if os.getenv("VS_RENDER_VISUAL") == "1" else 7)
+suffix = ".layout.json" if layout else ".png"
+outputs = [folder / (str(i) + suffix) for i in range(count)]
+if layout:
+    outputs.extend(folder / f"menu{i}.layout.json" for i in range(2))
+for file in outputs + [folder / "flutter.log"]:
     file.unlink(missing_ok=True)
 desktop = "desktop.staging" if "--stage" in sys.argv else "desktop"
 p = subprocess.Popen(
@@ -81,14 +127,12 @@ try:
         live = psutil.Process(p.pid)
         for x in [live] + live.children(recursive=True):
             print(x.name(), x.memory_info().rss // 1024**2, "MiB")
-    p.wait(timeout=30)
+    p.wait(timeout=45)
 finally:
     if p.poll() is None:
         p.terminate()
 print("exit", p.returncode)
 for path in folder.glob("*.log"):
     print(path.read_text("utf8")[-2200:])
-assert p.returncode == 0 and all(
-    (folder / (str(i) + ".png")).is_file() for i in range(7)
-)
+assert p.returncode == 0 and all(file.is_file() for file in outputs)
 assert not (folder / "flutter.log").exists()

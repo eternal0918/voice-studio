@@ -1,4 +1,4 @@
-"""One loopback session, owned by the desktop process."""
+"""由桌面进程拥有的单个环回会话。"""
 
 import os
 
@@ -19,7 +19,7 @@ from pathlib import Path
 import uvicorn
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
-from studio import Studio
+from services.studio import Studio
 
 
 def create(studio, token):

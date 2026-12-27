@@ -1,4 +1,4 @@
-"""Local synthetic-fixture integration test, isolated from real profiles."""
+"""本地合成测试素材集成测试，与真实音色配置隔离。"""
 
 import shutil
 import sys
@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-from jobs import ROOT, stats, train, worker
+from tasks.jobs import ROOT, stats, train, worker
 
 root = ROOT / "runtimes/smoke"
 items = []

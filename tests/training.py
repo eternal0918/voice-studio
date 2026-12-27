@@ -1,4 +1,4 @@
-"""Cancel, resume, validate and roll back in a temporary blank library."""
+"""在临时空音色库中验证取消、恢复、校验及回滚。"""
 
 import sys
 import tempfile
@@ -8,8 +8,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 
 import psutil
-from jobs import GB, ROOT, stats
-from studio import Studio
+from tasks.jobs import GB, ROOT, stats
+from services.studio import Studio
 
 
 def run(home):

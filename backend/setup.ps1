@@ -1,4 +1,4 @@
-# Run only for a new workspace or a repair. The installed app starts offline.
+# 仅用于新工作区或修复；安装后的应用离线启动。
 param([int]$ProxyPort=0)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
@@ -34,6 +34,8 @@ try {
     if($LASTEXITCODE){throw 'Dependencies failed'}
     & $py "$PSScriptRoot\tools\prepare.py"
     if($LASTEXITCODE){throw 'Model preparation failed'}
+    & $py "$PSScriptRoot\tools\nltk_setup.py"
+    if($LASTEXITCODE){throw 'English pronunciation data setup failed'}
     & $uv pip check --python $py
     if($LASTEXITCODE){throw 'Conflicting dependencies'}
 } finally { Pop-Location }
